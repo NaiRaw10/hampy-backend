@@ -1,0 +1,109 @@
+import { Request, Response } from "express";
+import pool from "../config/db";
+
+export async function checkoutPO(req: Request, res: Response): Promise<void> {
+  const { id_user, tanggal_kirim, catatan_po, items } = req.body;
+
+  try {
+    const id_order = `ORD-${Date.now()}`;
+    let total_harga = 0;
+
+    for (const item of items) {
+      const [product]: any = await pool.query(
+        "select harga from products where id = ?",
+        [item.id_product],
+      );
+      if (product.lenght > 0) {
+        total_harga += product[0].harga * item.jumlah;
+      }
+    }
+
+    await pool.query(
+      "insert into orders (id_order, id_user, tanggal_kirim, catatan_po, total_harga, status_pesanan) VALUES (?, ?, ?, ?, ?, ?)",
+      [id_order, id_user, tanggal_kirim, catatan_po, total_harga, "pending"],
+    );
+
+    const [product]: any = await pool.query(
+      "select harga from products where id = ?",
+      [items.id_product],
+    );
+    const harga_saat_beli = product[0].harga;
+
+    await pool.query(
+      "insert into order_item (id_order, id_product, jumlah, harga_saat_beli) VALUES (?, ?, ?, ?)",
+      [id_order, items.id_product, items.jumlah, harga_saat_beli],
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Pre-order berhasil dibuat!",
+      id_order: id_order,
+      total_harga: total_harga,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Gagal melakukan checkout pre-order",
+      error,
+    });
+  }
+}
+
+export async function getOrderHistory(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const { id_user } = req.params;
+
+  try {
+    const [orders]: any = await pool.query(
+      "select * from orders where id_user = ? order by tanggal_pesan desc",
+      [id_user],
+    );
+
+    for (let order of orders) {
+      const [items] = await pool.query(
+        `select order_item.jumlah, order_item.harga_saat_beli, products.nama_produk, products.gambar 
+        from order_item 
+        join products on order_item.id_product = products.id
+        where order_item.id_order = ?`,
+        [order.id_order],
+      );
+      order.items = items;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: orders,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Gagal memuat riwayat pesanan",
+      error,
+    });
+  }
+}
+
+export async function updateOrderStatus(req: Request,res: Response,): Promise<void> {
+  const { id_order } = req.params;
+  const { status_pesanan } = req.body;
+
+  try {
+    await pool.query(
+      "update orders set status_pesanan = ? where id_order = ?",
+      [status_pesanan, id_order],
+    );
+
+    res.status(200).json({
+      success: true,
+      message: `Status pesanan berhasil diubah menjadi: ${status_pesanan}`,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Gagal memperbarui status pesanan",
+      error,
+    });
+  }
+}

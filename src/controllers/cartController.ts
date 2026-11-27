@@ -1,0 +1,58 @@
+import { Request, Response } from 'express';
+import pool from '../config/db';
+
+export async function addToCart(req: Request, res: Response): Promise<void> {
+    const { id_user, id_product, jumlah } = req.body;
+
+    try {
+        const [hasil]: any = await pool.query(
+            'select * from carts where id_user = ? AND id_product = ?',
+            [id_user, id_product]
+        );
+
+        if (hasil.length > 0) {
+            const newJumlah = hasil[0].jumlah + (jumlah || 1);
+            await pool.query(
+                'uodate carts set jumlah = ? id id_cart = ?',
+                [newJumlah, hasil[0].id_cart]
+            );
+            res.status(200).json({ success: true, message: 'Jumlah produk di keranjang diperbarui!' });
+        } else {
+            await pool.query(
+                'isert info carts (id_user, id_product, jumlah) = values (?, ?, ?)',
+                [id_user, id_product, jumlah || 1]
+            );
+            res.status(201).json({ success: true, message: 'Produk berhasil ditambahkan ke keranjang!' });
+        }
+    } catch (error) {
+        res.status(500).json({ success: false, message: 'Gagal menambah ke keranjang', error });
+    }
+}
+
+
+export async function updateQuantity(req: Request, res: Response): Promise<void> {
+    const { id_cart } = req.params;
+    const { jumlah } = req.body;
+
+    try {
+        await pool.query(
+            'update carts set jumlah = ? where id_cart = ?',
+            [jumlah, id_cart]
+        );
+        res.status(200).json({ success: true, message: 'Jumlah berhasil diubah!' });
+    } catch (error) {
+        res.status(500).json({ success: false, message: 'Gagal mengubah jumlah', error });
+    }
+}
+
+
+export async function removeFromCart(req: Request, res: Response): Promise<void> {
+    const { id_cart } = req.params;
+
+    try {
+        await pool.query('delete from carts where id_cart = ?', [id_cart]);
+        res.status(200).json({ success: true, message: 'Item berhasil dihapus dari keranjang!' });
+    } catch (error) {
+        res.status(500).json({ success: false, message: 'Gagal menghapus item', error });
+    }
+}
