@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import pool from "../config/db";
 import { ResultSetHeader, RowDataPacket } from "mysql2";
 import jwt from "jsonwebtoken";
-import { error } from "node:console";
 
 export async function register(req: Request, res: Response): Promise<void> {
   try {
