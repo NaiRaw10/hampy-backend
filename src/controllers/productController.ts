@@ -1,6 +1,5 @@
 import { Request, Response } from "express";
 import pool from "../config/db";
-import { error } from "node:console";
 import { cloudinary } from "../config/cloudinary";
 
 export async function getProducts(req: Request, res: Response): Promise<void> {
@@ -10,20 +9,20 @@ export async function getProducts(req: Request, res: Response): Promise<void> {
       success: true,
       data: data,
     });
-  } catch {
+  } catch (error: any) {
     res.status(500).json({
       message: "Gagal mengambil data produk",
       success: false,
-      error,
+      error: error.message,
     });
   }
 }
 
 export async function addProduct(req: Request, res: Response): Promise<void> {
-  const { nama_product, kategori, harga, deskripsi, stok, image } = req.body;
+  const { nama_product, kategori, harga, deskripsi, stok } = req.body;
   try {
-
-    let image = null;
+    let imageUrl: string | null = null;
+    
     if (req.file) {
       const uploadPromise = new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(
@@ -37,50 +36,52 @@ export async function addProduct(req: Request, res: Response): Promise<void> {
       });
 
       const uploadResult: any = await uploadPromise;
-      image = uploadResult.secure_url;
+      imageUrl = uploadResult.secure_url;
     }
 
     const [result]: any = await pool.query(
       "insert into products (nama_product, kategori, harga, deskripsi, stok, image) values (?, ?, ?, ?, ?, ?)",
-      [nama_product, kategori, harga, deskripsi, stok, image],
+      [nama_product, kategori, harga, deskripsi, stok, imageUrl],
     );
+    
     res.status(200).json({
       success: true,
       message: "Berhasil Menambahkan Produk!",
       product_id: result.insertId,
     });
-  } catch {
+  } catch (error: any) {
     res.status(500).json({
       success: false,
       message: "Gagal Menambahkan Produk!",
-      error,
+      error: error.message,
     });
   }
 }
 
-export async function editProduct(req: Request, res: Response) {
+export async function editProduct(req: Request, res: Response): Promise<void> {
   const { id } = req.params;
   const { nama_product, kategori, harga, deskripsi, stok, image } = req.body;
 
   try {
-    (await pool.query(
-      "update products set nama_product = ?, kategori = ?, harga = ?, deskripsi = ?, stok = ?, image = ? where id = ?",
-    ),
-      [nama_product, kategori, harga, deskripsi, stok, image, id]);
+    await pool.query(
+      "update products set nama_product = ?, kategori = ?, harga = ?, deskripsi = ?, stok = ?, image = ? where id_product = ?",
+      [nama_product, kategori, harga, deskripsi, stok, image, id]
+    );
+    
     res.status(200).json({
       success: true,
       message: "Produk berhasil diperbarui!",
     });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({
       success: false,
       message: "Gagal memperbarui produk",
-      error,
+      error: error.message,
     });
   }
 }
 
-export async function deleteProduct(req: Request, res: Response) {
+export async function deleteProduct(req: Request, res: Response): Promise<void> {
   const { id } = req.params;
 
   try {
@@ -89,11 +90,11 @@ export async function deleteProduct(req: Request, res: Response) {
       success: true,
       message: "Produk berhasil dihapus!",
     });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({
       success: false,
       message: "Gagal menghapus produk",
-      error,
+      error: error.message,
     });
   }
 }
