@@ -1,5 +1,4 @@
 import mysql2 from 'mysql2/promise'
-import process from 'node:process'
 
 const pool = mysql2.createPool ({
     host: process.env.DB_HOST || 'localhost',
