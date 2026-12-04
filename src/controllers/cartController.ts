@@ -1,5 +1,25 @@
 import { Request, Response } from "express";
 import pool from "../config/db";
+import { error } from "node:console";
+
+export async function getCart(req: Request, res: Response) {
+  const { id_user } = req.query;
+
+  try{
+    const [data]: any = await pool.query(
+      "select carts.id_cart, carts.jumlah, products.id_product, products.nama_product, products.harga, products.image from carts join products on carts.id_product = product.id_product where carts.id_user =?", [id_user]
+    );
+
+    res.status(200).json({
+      succes: true, data
+    })
+  }catch(error: any){
+    res.status(500).json({
+      success: false, message: "Gagal mengambil keranjang",
+      error: error.message
+    })
+  }
+}
 
 export async function addToCart(req: Request, res: Response): Promise<void> {
   const { id_user, id_product, jumlah } = req.body;
