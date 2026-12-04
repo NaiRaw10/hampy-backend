@@ -7,7 +7,7 @@ export async function getCart(req: Request, res: Response) {
 
   try{
     const [data]: any = await pool.query(
-      "select carts.id_cart, carts.jumlah, products.id_product, products.nama_product, products.harga, products.image from carts join products on carts.id_product = product.id_product where carts.id_user =?", [id_user]
+      "select carts.id_cart, carts.jumlah, products.id_product, products.nama_product, products.harga, products.image from carts join products on carts.id_product = products.id_product where carts.id_user =?", [id_user]
     );
 
     res.status(200).json({
