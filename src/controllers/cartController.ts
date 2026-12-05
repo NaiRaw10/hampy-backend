@@ -2,18 +2,59 @@ import { Request, Response } from "express";
 import pool from "../config/db";
 import { error } from "node:console";
 
-export async function getCart(req: Request, res: Response) {
+export async function getCart(req: Request, res: Response): Promise<void> {
   const { id_user } = req.query;
 
   try {
-    const [data]: any = await pool.query(
-      "select carts.id_cart, carts.jumlah, products.id_product, products.nama_product, products.harga, products.image from carts join products on carts.id_product = products.id_product where carts.id_user =?",
+    // 1. Ambil keranjang produk satuan
+    const [cartProducts]: any = await pool.query(
+      `SELECT c.id_cart, c.jumlah, p.id_product, p.nama_product, p.harga, p.image, NULL as catatan 
+       FROM carts c 
+       JOIN products p ON c.id_product = p.id_product 
+       WHERE c.id_user = ?`,
       [id_user],
     );
 
+    // 2. Ambil keranjang custom hampers beserta rincian kuenya
+    const [hampersList]: any = await pool.query(
+      `SELECT h.id_hampers as id_cart, 1 as jumlah, h.total_harga as harga, h.ukuran_box, h.pita_hiasan, h.kartu_ucapan 
+       FROM hampers h 
+       WHERE h.id_user = ?`,
+      [id_user],
+    );
+
+    // Untuk setiap hampers, ambil daftar item kue di dalamnya (dari tabel hampers_items)
+    const formattedHampers = [];
+    for (let h of hampersList) {
+      const [items]: any = await pool.query(
+        `SELECT p.nama_product 
+         FROM hampers_items hi 
+         JOIN products p ON hi.id_product = p.id_product 
+         WHERE hi.id_hampers = ?`,
+        [h.id_cart],
+      );
+
+      // Buat teks catatan rincian isi kue hampers
+      const rincianKue = items
+        .map((i: any) => `• ${i.nama_product}`)
+        .join("\n");
+
+      formattedHampers.push({
+        id_cart: `hampers_${h.id_cart}`, // Penanda unik untuk hampers
+        jumlah: 1,
+        harga: h.harga,
+        nama_product: `Hampers ${h.ukuran_box}`,
+        image: "https://via.placeholder.com/150", // Ganti dengan URL gambar box hampers jika ada
+        catatan: `${rincianKue}\nPita: ${h.pita_hiasan} | Ucapan: ${h.kartu_ucapan || "-"}`,
+      });
+    }
+
+    // Gabungkan produk satuan dan hampers menjadi satu list keranjang
+    const allCartData = [...cartProducts, ...formattedHampers];
+
     res.status(200).json({
-      succes: true,
-      data,
+      success: true,
+      data: allCartData,
     });
   } catch (error: any) {
     res.status(500).json({
