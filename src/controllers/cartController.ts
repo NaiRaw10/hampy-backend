@@ -28,7 +28,6 @@ export async function addToCart(req: Request, res: Response): Promise<void> {
   const { id_user, id_product, jumlah, id_cart } = req.body;
 
   try {
-    // JIKA ADA id_cart (Artinya update dari tombol + / - di keranjang)
     if (id_cart) {
       await pool.query("update carts set jumlah = ? where id_cart = ?", [
         jumlah,
@@ -41,7 +40,6 @@ export async function addToCart(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // JIKA TIDAK ADA id_cart (Artinya tambah baru dari Halaman Detail Produk)
     const [hasil]: any = await pool.query(
       "select * from carts where id_user = ? AND id_product = ?",
       [id_user, id_product],
@@ -71,6 +69,47 @@ export async function addToCart(req: Request, res: Response): Promise<void> {
     res.status(500).json({
       success: false,
       message: "Gagal menambah ke keranjang",
+      error: error.message,
+    });
+  }
+}
+
+export async function addHampersToCart(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const { id_user, ukuran_box, pita_hiasan, kartu_ucapan, total_harga, items } =
+    req.body;
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [hampersResult]: any = await connection.query(
+      "INSERT INTO hampers (id_user, ukuran_box, pita_hiasan, kartu_ucapan, total_harga) VALUES (?, ?, ?, ?, ?)",
+      [id_user, ukuran_box, pita_hiasan, kartu_ucapan, total_harga],
+    );
+    const idHampers = hampersResult.insertId;
+
+    for (const item of items) {
+      await connection.query(
+        "INSERT INTO hampers_items (id_hampers, id_product, jumlah_item) VALUES (?, ?, ?)",
+        [idHampers, item.id_product, item.jumlah_item],
+      );
+    }
+    await connection.commit();
+    connection.release();
+
+    res.status(201).json({
+      success: true,
+      message: "Custom Hampers berhasil ditambahkan!",
+    });
+  } catch (error: any) {
+    await connection.rollback();
+    connection.release();
+    res.status(500).json({
+      success: false,
+      message: "Gagal menyimpan hampers",
       error: error.message,
     });
   }
