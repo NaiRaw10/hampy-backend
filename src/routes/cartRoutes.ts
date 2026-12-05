@@ -11,7 +11,7 @@ const router = Router();
 
 router.get('/', getCart);
 router.post('/', addToCart);
-router.post('/hampers-cart', addHampersToCart);
+router.post('/', addHampersToCart);
 router.put('/:id_cart', updateQuantity);
 router.delete('/:id_cart', removeFromCart);
 

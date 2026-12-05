@@ -15,6 +15,7 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/product', productRoutes);
 app.use('/api/cart', cartRoutes);
+app.use('/api/hampers-cart', cartRoutes);
 
 app.listen(3000, () => {
   console.log("Server berjalan di http://localhost:3000");
