@@ -7,7 +7,7 @@ export async function updateProfile(
   res: Response,
 ): Promise<void> {
   const { id_user } = req.params;
-  const { username } = req.body;
+  const { username, no_hp, alamat } = req.body;
 
   try {
     let fotoUrl: string | null = null;
@@ -21,18 +21,18 @@ export async function updateProfile(
 
     if (fotoUrl) {
       await pool.query(
-        "update users set username = ?, foto = ? where id_user = ?",
-        [username, fotoUrl, id_user],
+        "update users set username = ?, no_hp = ?, alamat = ?, foto_profil = ? where id_user = ?",
+        [username, no_hp, alamat, fotoUrl, id_user],
       );
     } else {
       await pool.query(
-        "update users set username = ? where id_user = ?",
-        [username, id_user],
+        "update users set username = ?, no_hp = ?, alamat = ? where id_user = ?",
+        [username, no_hp, alamat, id_user],
       );
     }
 
     const [updatedUser]: any = await pool.query(
-      "select id_user, username, foto from users where id_user = ?",
+      "select id_user, username, email, no_hp, alamat, foto_profil from users where id_user = ?",
       [id_user],
     );
 
