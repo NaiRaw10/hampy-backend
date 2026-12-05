@@ -109,7 +109,7 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
 
   try {
     await pool.query(
-      "update users set usernme= ?, email = ?, no_hp = ?, alamat = ?, foto_profil = ? WHERE id = ?",
+      "update users set username = ?, email = ?, no_hp = ?, alamat = ?, foto_profil = ? WHERE id_user = ?",
       [username, email, no_hp, alamat, foto_profil, id],
     );
 

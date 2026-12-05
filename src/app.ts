@@ -4,6 +4,7 @@ import pool from './config/db';
 import authRoutes from './routes/authRoutes';
 import productRoutes from './routes/productRoutes';
 import cartRoutes from './routes/cartRoutes';
+import profileRoutes from './routes/profileRoutes';
 
 const app: Application = express();
 const PORT= process.env.PORT || 3000;
@@ -16,6 +17,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/product', productRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/hampers-cart', cartRoutes);
+app.use('/api/profile', profileRoutes);
 
 app.listen(3000, () => {
   console.log("Server berjalan di http://localhost:3000");

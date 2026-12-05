@@ -7,27 +7,27 @@ export async function getCart(req: Request, res: Response): Promise<void> {
 
   try {
     const [cartProducts]: any = await pool.query(
-      `SELECT c.id_cart, c.jumlah, p.id_product, p.nama_product, p.harga, p.image, NULL as catatan 
-       FROM carts c 
-       JOIN products p ON c.id_product = p.id_product 
-       WHERE c.id_user = ?`,
+      `select c.id_cart, c.jumlah, p.id_product, p.nama_product, p.harga, p.image, mull as catatan 
+       from carts c 
+       join products p on c.id_product = p.id_product 
+       where c.id_user = ?`,
       [id_user],
     );
 
     const [hampersList]: any = await pool.query(
-      `SELECT h.id_hampers as id_cart, 1 as jumlah, h.total_harga as harga, h.ukuran_box, h.pita_hiasan, h.kartu_ucapan 
-       FROM hampers h 
-       WHERE h.id_user = ?`,
+      `select h.id_hampers as id_cart, 1 as jumlah, h.total_harga as harga, h.ukuran_box, h.pita_hiasan, h.kartu_ucapan 
+       from hampers h 
+       where h.id_user = ?`,
       [id_user],
     );
 
     const formattedHampers = [];
     for (let h of hampersList) {
       const [items]: any = await pool.query(
-        `SELECT p.nama_product 
-         FROM hampers_items hi 
-         JOIN products p ON hi.id_product = p.id_product 
-         WHERE hi.id_hampers = ?`,
+        `select p.nama_product 
+         from hampers_items hi 
+         join products p on hi.id_product = p.id_product 
+         where hi.id_hampers = ?`,
         [h.id_cart],
       );
 
@@ -40,7 +40,7 @@ export async function getCart(req: Request, res: Response): Promise<void> {
         jumlah: 1,
         harga: h.harga,
         nama_product: `Hampers ${h.ukuran_box}`,
-        image: "https://via.placeholder.com/150", 
+        image: "https://via.placeholder.com/150",
         catatan: `${rincianKue}\nPita: ${h.pita_hiasan} | Ucapan: ${h.kartu_ucapan || "-"}`,
       });
     }
@@ -93,7 +93,7 @@ export async function addToCart(req: Request, res: Response): Promise<void> {
       });
     } else {
       await pool.query(
-        "INSERT INTO carts (id_user, id_product, jumlah) VALUES (?, ?, ?)",
+        "insert into carts (id_user, id_product, jumlah) values (?, ?, ?)",
         [id_user, id_product, jumlah || 1],
       );
       res.status(201).json({
@@ -122,14 +122,14 @@ export async function addHampersToCart(
     await connection.beginTransaction();
 
     const [hampersResult]: any = await connection.query(
-      "INSERT INTO hampers (id_user, ukuran_box, pita_hiasan, kartu_ucapan, total_harga) VALUES (?, ?, ?, ?, ?)",
+      "insert into hampers (id_user, ukuran_box, pita_hiasan, kartu_ucapan, total_harga) values (?, ?, ?, ?, ?)",
       [id_user, ukuran_box, pita_hiasan, kartu_ucapan, total_harga],
     );
     const idHampers = hampersResult.insertId;
 
     for (const item of items) {
       await connection.query(
-        "INSERT INTO hampers_items (id_hampers, id_product, jumlah_item) VALUES (?, ?, ?)",
+        "insert into hampers_items (id_hampers, id_product, jumlah_item) VALUES (?, ?, ?)",
         [idHampers, item.id_product, item.jumlah_item],
       );
     }
