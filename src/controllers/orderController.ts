@@ -31,8 +31,9 @@ export async function checkoutPO(req: Request, res: Response): Promise<void> {
 
       if (product.length > 0) {
         const harga_saat_beli = product[0].harga;
+        // Menggunakan tabel 'order_items' (dengan s) sesuai skema SQL
         await pool.query(
-          "insert into order_item (id_order, id_product, jumlah, harga_saat_beli) VALUES (?, ?, ?, ?)",
+          "insert into order_items (id_order, id_product, jumlah, harga_saat_beli) VALUES (?, ?, ?, ?)",
           [id_order, item.id_product, item.jumlah, harga_saat_beli],
         );
       }
@@ -67,10 +68,10 @@ export async function getOrderHistory(
 
     for (let order of orders) {
       const [items] = await pool.query(
-        `select order_item.jumlah, order_item.harga_saat_beli, products.nama_produk, products.gambar 
-        from order_item 
-        join products on order_item.id_product = products.id
-        where order_item.id_order = ?`,
+        `select order_items.jumlah, order_items.harga_saat_beli, products.nama_product, products.image 
+        from order_items 
+        join products on order_items.id_product = products.id_product
+        where order_items.id_order = ?`,
         [order.id_order],
       );
       order.items = items;
@@ -80,11 +81,11 @@ export async function getOrderHistory(
       success: true,
       data: orders,
     });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({
       success: false,
       message: "Gagal memuat riwayat pesanan",
-      error,
+      error: error.message,
     });
   }
 }
@@ -106,11 +107,11 @@ export async function updateOrderStatus(
       success: true,
       message: `Status pesanan berhasil diubah menjadi: ${status_pesanan}`,
     });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({
       success: false,
       message: "Gagal memperbarui status pesanan",
-      error,
+      error: error.message,
     });
   }
 }
