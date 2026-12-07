@@ -22,18 +22,18 @@ export async function updateProfile(
     if (fotoUrl) {
       await pool.query(
         "update users set username = ?, no_hp = ?, alamat = ?, foto_profil = ? where id_user = ?",
-        [username, no_hp, alamat, fotoUrl, id]
+        [username, no_hp, alamat, fotoUrl, id],
       );
     } else {
       await pool.query(
         "update users set username = ?, no_hp = ?, alamat = ? where id_user = ?",
-        [username, no_hp, alamat, id]
+        [username, no_hp, alamat, id],
       );
     }
 
     const [updatedUser]: any = await pool.query(
       "select id_user, username, email, no_hp, alamat, foto_profil from users where id_user = ?",
-      [id]
+      [id],
     );
 
     res.status(200).json({
