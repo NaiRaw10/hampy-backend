@@ -42,6 +42,7 @@ export async function updateProfile(
       data: updatedUser[0],
     });
   } catch (error: any) {
+    console.error("ERROR UPDATE PROFILE:", error);
     res.status(500).json({
       success: false,
       message: "Gagal memperbarui profil",
