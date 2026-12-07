@@ -6,55 +6,23 @@ export async function getCart(req: Request, res: Response): Promise<void> {
   const { id_user } = req.query;
 
   try {
-    const [cartProducts]: any = await pool.query(
-      `select c.id_cart, c.jumlah, p.id_product, p.nama_product, p.harga, p.image, mull as catatan 
-       from carts c 
-       join products p on c.id_product = p.id_product 
+    const [cartItems]: any = await pool.query(
+      `select c.id_cart, c.id_user, c.id_product, c.jumlah, c.catatan, 
+              p.nama_product, p.harga, p.image 
+       from carts c
+       join products p on c.id_product = p.id_product
        where c.id_user = ?`,
       [id_user],
     );
 
-    const [hampersList]: any = await pool.query(
-      `select h.id_hampers as id_cart, 1 as jumlah, h.total_harga as harga, h.ukuran_box, h.pita_hiasan, h.kartu_ucapan 
-       from hampers h 
-       where h.id_user = ?`,
-      [id_user],
-    );
-
-    const formattedHampers = [];
-    for (let h of hampersList) {
-      const [items]: any = await pool.query(
-        `select p.nama_product 
-         from hampers_items hi 
-         join products p on hi.id_product = p.id_product 
-         where hi.id_hampers = ?`,
-        [h.id_cart],
-      );
-
-      const rincianKue = items
-        .map((i: any) => `• ${i.nama_product}`)
-        .join("\n");
-
-      formattedHampers.push({
-        id_cart: `hampers_${h.id_cart}`,
-        jumlah: 1,
-        harga: h.harga,
-        nama_product: `Hampers ${h.ukuran_box}`,
-        image: "https://via.placeholder.com/150",
-        catatan: `${rincianKue}\nPita: ${h.pita_hiasan} | Ucapan: ${h.kartu_ucapan || "-"}`,
-      });
-    }
-
-    const allCartData = [...cartProducts, ...formattedHampers];
-
     res.status(200).json({
       success: true,
-      data: allCartData,
+      data: cartItems,
     });
   } catch (error: any) {
     res.status(500).json({
       success: false,
-      message: "Gagal mengambil keranjang",
+      message: "Gagal mengambil data keranjang",
       error: error.message,
     });
   }

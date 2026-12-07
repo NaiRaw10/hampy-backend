@@ -17,8 +17,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/product', productRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/hampers-cart', cartRoutes);
-app.use('/api/users/profile', profileRoutes);
+app.use('/api/profile', profileRoutes)
 
-app.listen(Number(PORT), () => {
-  console.log(`Server berjalan di port ${PORT}`);
+app.listen(3000, () => {
+  console.log("Server berjalan di http://localhost:3000");
 });
