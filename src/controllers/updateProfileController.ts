@@ -1,11 +1,8 @@
-import { Request, Response } from "express";
+import { request, response, Request, Response } from "express";
 import pool from "../config/db";
-import { cloudinary } from "../config/cloudinary";
+import { v2 as cloudinary } from "cloudinary";
 
-export async function updateProfile(
-  req: Request,
-  res: Response,
-): Promise<void> {
+export async function updateProfile(req: Request, res: Response): Promise<void> {
   const { id } = req.params;
   const { username, no_hp, alamat } = req.body;
 
@@ -22,30 +19,30 @@ export async function updateProfile(
     if (fotoUrl) {
       await pool.query(
         "update users set username = ?, no_hp = ?, alamat = ?, foto_profil = ? where id_user = ?",
-        [username, no_hp, alamat, fotoUrl, id],
+        [username, no_hp, alamat, fotoUrl, id]
       );
     } else {
       await pool.query(
         "update users set username = ?, no_hp = ?, alamat = ? where id_user = ?",
-        [username, no_hp, alamat, id],
+        [username, no_hp, alamat, id]
       );
     }
 
     const [updatedUser]: any = await pool.query(
       "select id_user, username, email, no_hp, alamat, foto_profil from users where id_user = ?",
-      [id],
+      [id]
     );
 
     res.status(200).json({
       success: true,
-      message: "Profil berhasil diperbarui!",
+      message: "profil berhasil diperbarui!",
       data: updatedUser[0],
     });
   } catch (error: any) {
-    console.error("ERROR UPDATE PROFILE:", error);
+    console.error("error update profile:", error);
     res.status(500).json({
       success: false,
-      message: "Gagal memperbarui profil",
+      message: "gagal memperbarui profil",
       error: error.message,
     });
   }
