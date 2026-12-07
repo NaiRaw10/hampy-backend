@@ -10,11 +10,11 @@ export async function checkoutPO(req: Request, res: Response): Promise<void> {
 
     for (const item of items) {
       const [product]: any = await pool.query(
-        "select harga from products where id = ?",
+        "select harga from products where id_product = ?",
         [item.id_product],
       );
-      if (product.lenght > 0) {
-        total_harga += product[0].harga * item.jumlah;
+      if (product.length > 0) {
+        total_harga += Number(product[0].harga) * Number(item.jumlah);
       }
     }
 
@@ -23,16 +23,20 @@ export async function checkoutPO(req: Request, res: Response): Promise<void> {
       [id_order, id_user, tanggal_kirim, catatan_po, total_harga, "pending"],
     );
 
-    const [product]: any = await pool.query(
-      "select harga from products where id = ?",
-      [items.id_product],
-    );
-    const harga_saat_beli = product[0].harga;
+    for (const item of items) {
+      const [product]: any = await pool.query(
+        "select harga from products where id_product = ?",
+        [item.id_product],
+      );
 
-    await pool.query(
-      "insert into order_item (id_order, id_product, jumlah, harga_saat_beli) VALUES (?, ?, ?, ?)",
-      [id_order, items.id_product, items.jumlah, harga_saat_beli],
-    );
+      if (product.length > 0) {
+        const harga_saat_beli = product[0].harga;
+        await pool.query(
+          "insert into order_item (id_order, id_product, jumlah, harga_saat_beli) VALUES (?, ?, ?, ?)",
+          [id_order, item.id_product, item.jumlah, harga_saat_beli],
+        );
+      }
+    }
 
     res.status(200).json({
       success: true,
@@ -40,11 +44,11 @@ export async function checkoutPO(req: Request, res: Response): Promise<void> {
       id_order: id_order,
       total_harga: total_harga,
     });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({
       success: false,
       message: "Gagal melakukan checkout pre-order",
-      error,
+      error: error.message,
     });
   }
 }
@@ -85,7 +89,10 @@ export async function getOrderHistory(
   }
 }
 
-export async function updateOrderStatus(req: Request,res: Response,): Promise<void> {
+export async function updateOrderStatus(
+  req: Request,
+  res: Response,
+): Promise<void> {
   const { id_order } = req.params;
   const { status_pesanan } = req.body;
 
