@@ -41,7 +41,7 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
 
     res.status(200).json({
       success: true,
-      message: "Profil dan foto berhasil diperbarui!",
+      message: "Profil berhasil diperbarui!",
       data: updatedUser[0],
     });
   } catch (error: any) {
